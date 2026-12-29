@@ -40,7 +40,17 @@
         "pkg:bitbucket/atlassian/python-bitbucket@0.1.0",
         "pkg:bitbucket/birkenfeld/pygments-main@2.13.0",
         "pkg:bitbucket/pygame/pygame@2.1.2"
-      ]
+      ],
+      "registry_config": {
+        "base_url": "https://bitbucket.org",
+        "reverse_regex": "^https://bitbucket\\.org/([^/?#]+)/([^/?#]+?)(?:\\.git)?/?$",
+        "uri_template": "https://bitbucket.org/{namespace}/{name}",
+        "components": {
+          "namespace": true,
+          "namespace_required": true,
+          "version_in_url": false
+        }
+      }
     },
     "bitnami": {
       "description": "Bitnami-based packages",
@@ -276,7 +286,19 @@
         "pkg:github/torvalds/linux@6.1",
         "pkg:github/microsoft/vscode@1.74.2",
         "pkg:github/npm/cli@9.2.0"
-      ]
+      ],
+      "registry_config": {
+        "base_url": "https://github.com",
+        "reverse_regex": "^https://github\\.com/([^/?#]+)/([^/?#]+?)(?:\\.git|/releases/tag/([^/?#]+))?/?$",
+        "uri_template": "https://github.com/{namespace}/{name}",
+        "uri_template_with_version": "https://github.com/{namespace}/{name}/releases/tag/{version}",
+        "components": {
+          "namespace": true,
+          "namespace_required": true,
+          "version_in_url": true,
+          "version_path": "/releases/tag/"
+        }
+      }
     },
     "golang": {
       "description": "Go packages",

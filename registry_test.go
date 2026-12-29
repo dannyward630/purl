@@ -1,6 +1,7 @@
 package purl
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -29,6 +30,10 @@ func TestRegistryURL(t *testing.T) {
 
 		// composer
 		{"pkg:composer/symfony/console", "https://packagist.org/packages/symfony/console", false},
+
+		// repository URLs omit the version
+		{"pkg:github/git-pkgs/purl@v1.2.0", "https://github.com/git-pkgs/purl", false},
+		{"pkg:bitbucket/atlassian/python-bitbucket@0.1.0", "https://bitbucket.org/atlassian/python-bitbucket", false},
 
 		// hex
 		{"pkg:hex/phoenix", "https://hex.pm/packages/phoenix", false},
@@ -108,6 +113,10 @@ func TestRegistryURLWithVersion(t *testing.T) {
 		// elm with version
 		{"pkg:elm/elm/http@2.0.0", "https://package.elm-lang.org/packages/elm/http/2.0.0", false},
 
+		// GitHub releases have a tag URL. Bitbucket falls back to the repository.
+		{"pkg:github/git-pkgs/purl@v1.2.0", "https://github.com/git-pkgs/purl/releases/tag/v1.2.0", false},
+		{"pkg:bitbucket/atlassian/python-bitbucket@0.1.0", "https://bitbucket.org/atlassian/python-bitbucket", false},
+
 		// cargo without version support in URL
 		{"pkg:cargo/serde@1.0.152", "https://crates.io/crates/serde", false},
 
@@ -168,6 +177,15 @@ func TestParseRegistryURLWithType(t *testing.T) {
 		// composer
 		{"https://packagist.org/packages/symfony/console", "composer", "pkg:composer/symfony/console", false},
 
+		// GitHub and Bitbucket
+		{"https://github.com/mmalecki/basic-auth-parser", "github", "pkg:github/mmalecki/basic-auth-parser", false},
+		{"https://github.com/Owner/Repo.Name.git", "github", "pkg:github/owner/repo.name", false},
+		{"https://github.com/owner/repo/", "github", "pkg:github/owner/repo", false},
+		{"https://github.com/owner/repo/releases/tag/v1.2.0", "github", "pkg:github/owner/repo@v1.2.0", false},
+		{"https://bitbucket.org/team/repo", "bitbucket", "pkg:bitbucket/team/repo", false},
+		{"https://bitbucket.org/team/repo.git", "bitbucket", "pkg:bitbucket/team/repo", false},
+		{"https://bitbucket.org/team/repo/", "bitbucket", "pkg:bitbucket/team/repo", false},
+
 		// No match
 		{"https://example.com/package", "npm", "", true},
 
@@ -214,6 +232,8 @@ func TestParseRegistryURL(t *testing.T) {
 		{"https://pypi.org/project/requests/", "pypi", false},
 		{"https://crates.io/crates/serde", "cargo", false},
 		{"https://rubygems.org/gems/rails", "gem", false},
+		{"https://github.com/git-pkgs/purl", "github", false},
+		{"https://bitbucket.org/team/repo", "bitbucket", false},
 		{"https://example.com/unknown", "", true},
 	}
 
@@ -231,5 +251,21 @@ func TestParseRegistryURL(t *testing.T) {
 				t.Errorf("ParseRegistryURL() type = %q, want %q", p.Type, tt.wantType)
 			}
 		})
+	}
+}
+
+func TestRepositorySubpagesDoNotMatch(t *testing.T) {
+	for _, url := range []string{
+		"https://github.com/git-pkgs/purl/issues/57",
+		"https://github.com/owner/repo/pull/1",
+		"https://github.com/owner/repo/blob/main/README.md",
+		"https://github.com/owner/repo/tree/main",
+		"https://github.com/owner/repo/releases/tag/",
+		"https://bitbucket.org/team/repo/pull-requests/1",
+		"https://bitbucket.org/team/repo/src/main/",
+	} {
+		if _, err := ParseRegistryURL(url); !errors.Is(err, ErrNoMatch) {
+			t.Errorf("ParseRegistryURL(%q) error = %v, want ErrNoMatch", url, err)
+		}
 	}
 }
